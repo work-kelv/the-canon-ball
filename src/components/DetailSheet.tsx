@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as RPointerEvent, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
 
@@ -184,6 +184,109 @@ export function DetailSheet({
     };
   }, [modal]);
 
+  /* Phones: drag the sheet down to close it, by the handle, the top bar, or the content once it is
+     scrolled to the top. Let go past a third of its height (or flick it) and it closes; otherwise
+     it springs back. */
+  const md = useMedia('(min-width: 768px)');
+  const shadeRef = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ y0: number; dy: number; lastY: number; lastT: number; v: number } | null>(null);
+  const closing = useRef(false);
+  const place = (y: number, animate: boolean) => {
+    const p = panelRef.current;
+    if (!p) return;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const t = animate && !still ? 'transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1)' : 'none';
+    p.style.transition = t;
+    p.style.transform = y ? `translateY(${y}px)` : '';
+    if (shadeRef.current) {
+      shadeRef.current.style.transition = animate && !still ? 'opacity 220ms ease-out' : 'none';
+      shadeRef.current.style.opacity = String(Math.max(0, 1 - y / (p.offsetHeight || 1)));
+    }
+  };
+  const dragStart = (y: number) => {
+    if (closing.current) return;
+    drag.current = { y0: y, dy: 0, lastY: y, lastT: performance.now(), v: 0 };
+  };
+  const dragMove = (y: number) => {
+    const d = drag.current;
+    if (!d) return;
+    const now = performance.now();
+    d.v = (y - d.lastY) / Math.max(1, now - d.lastT);
+    d.lastY = y;
+    d.lastT = now;
+    d.dy = Math.max(0, y - d.y0);
+    place(d.dy, false);
+  };
+  /** Returns true if the sheet moved (so a tap can be told apart from a drag). */
+  const dragEnd = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d) return false;
+    const h = panelRef.current?.offsetHeight ?? 0;
+    if (d.dy > h / 3 || (d.v > 0.5 && d.dy > 24)) {
+      closing.current = true;
+      place(h, true);
+      window.setTimeout(onClose, 200);
+    } else place(0, true);
+    return d.dy > 4;
+  };
+  const pointerDrag = (onTap?: () => void) => ({
+    onPointerDown: (e: RPointerEvent) => {
+      if (md || e.button !== 0 || (e.target as HTMLElement).closest('button:not([data-grip]), a, select, input')) return;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      dragStart(e.clientY);
+    },
+    onPointerMove: (e: RPointerEvent) => drag.current && dragMove(e.clientY),
+    onPointerUp: () => {
+      if (!drag.current) return;
+      if (!dragEnd() && onTap) onTap();
+    },
+    onPointerCancel: () => dragEnd(),
+  });
+
+  // The content: a downward pull while it is scrolled to the top drags the sheet instead.
+  useEffect(() => {
+    const b = bodyRef.current;
+    if (md || !b) return;
+    let startY: number | null = null;
+    let active = false;
+    const ts = (e: TouchEvent) => {
+      startY = b.scrollTop <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null;
+      active = false;
+    };
+    const tm = (e: TouchEvent) => {
+      if (startY === null) return;
+      const y = e.touches[0].clientY;
+      if (!active) {
+        if (y - startY > 8 && b.scrollTop <= 0) {
+          active = true;
+          dragStart(y);
+        } else if (y < startY) {
+          startY = null; // scrolling up through the content
+          return;
+        } else return;
+      }
+      e.preventDefault();
+      dragMove(y);
+    };
+    const te = () => {
+      if (active) dragEnd();
+      startY = null;
+      active = false;
+    };
+    b.addEventListener('touchstart', ts, { passive: true });
+    b.addEventListener('touchmove', tm, { passive: false });
+    b.addEventListener('touchend', te);
+    b.addEventListener('touchcancel', te);
+    return () => {
+      b.removeEventListener('touchstart', ts);
+      b.removeEventListener('touchmove', tm);
+      b.removeEventListener('touchend', te);
+      b.removeEventListener('touchcancel', te);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [md]);
+
   const panel = (
     <div
       ref={panelRef}
@@ -194,7 +297,18 @@ export function DetailSheet({
       style={{ ['--sheet-h' as string]: `${phoneHeight}vh` }}
       className={`animate-sheet pointer-events-auto fixed inset-x-0 bottom-0 z-50 flex max-h-[var(--sheet-h)] flex-col overflow-hidden rounded-t-2xl border-t border-rule bg-paper shadow-[0_-12px_40px_rgb(0_0_0/0.18)] md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-full md:rounded-none md:border-l md:border-t-0 md:shadow-2xl ${WIDTH[width]}`}
     >
-      <div aria-hidden className="mx-auto mt-2 h-1.5 w-10 shrink-0 rounded-full bg-ink/20 md:hidden" />
+      <button
+        type="button"
+        data-grip
+        aria-label={`${backLabel} (or drag down)`}
+        title="Drag down or tap to close"
+        onClick={(e) => e.detail === 0 && onClose()}
+        {...pointerDrag(onClose)}
+        className="focus-ring group flex h-6 w-full shrink-0 cursor-grab touch-none items-center justify-center active:cursor-grabbing md:hidden"
+      >
+        <span aria-hidden className="h-1.5 w-10 rounded-full bg-ink/25 transition-colors group-hover:bg-ink/40 group-active:bg-ink/50" />
+      </button>
+      <div {...pointerDrag()} className="shrink-0 touch-none md:touch-auto">
       <DetailHeader
         backRef={backRef}
         backLabel={backLabel}
@@ -207,6 +321,7 @@ export function DetailSheet({
         nextLabel={nextLabel}
         className="shrink-0 border-b border-rule bg-paper px-3 py-2"
       />
+      </div>
       <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         {children}
         {footer && (
@@ -227,7 +342,7 @@ export function DetailSheet({
   return createPortal(
     modal ? (
       <div className="fixed inset-0 z-50">
-        <div className="animate-fade absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose} aria-hidden />
+        <div ref={shadeRef} className="animate-fade absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose} aria-hidden />
         {panel}
       </div>
     ) : (
