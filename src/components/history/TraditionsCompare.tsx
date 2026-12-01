@@ -169,11 +169,25 @@ function TopicDetail({ topic, units, focus }: { topic: Topic; units: Unit[]; foc
       </section>
 
       <section>
-        <h4 className="eyebrow mb-1.5">Where they stand</h4>
-        <div className="mb-1 flex justify-between gap-6 font-sans text-[12px] font-semibold leading-tight text-ink-soft">
-          <span className="max-w-[45%]">← {topic.left}</span>
-          <span className="max-w-[45%] text-right">{topic.right} →</span>
-        </div>
+        <h4 className="eyebrow mb-1">Where they stand</h4>
+        {/* The key to the scale: a picture of the track each church's dot sits on, not a control */}
+        <figure className="mb-2 rounded-md bg-ink/[0.03] px-3 py-2">
+          <figcaption className="font-sans text-[12.5px] leading-snug text-ink-soft">Each dot places a church on a scale between two answers:</figcaption>
+          <div aria-hidden className="relative mx-1 mt-2 h-1 rounded-full bg-ink/15">
+            <span className="absolute left-0 top-1/2 h-3 w-0.5 -translate-y-1/2 rounded-full bg-ink/40" />
+            <span className="absolute right-0 top-1/2 h-3 w-0.5 -translate-y-1/2 rounded-full bg-ink/40" />
+          </div>
+          <div className="mt-1.5 grid grid-cols-2 gap-4 font-sans text-[12px] leading-tight text-ink">
+            <span>
+              <span className="sr-only">One end: </span>
+              {topic.left}
+            </span>
+            <span className="text-right">
+              <span className="sr-only">Other end: </span>
+              {topic.right}
+            </span>
+          </div>
+        </figure>
         <ol className="divide-y divide-rule rounded-md border border-rule">
           {sorted.map((u) => {
             const p = placeOf(topic, u);

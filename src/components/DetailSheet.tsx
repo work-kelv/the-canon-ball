@@ -71,21 +71,34 @@ export function DetailHeader({
   backRef?: RefObject<HTMLButtonElement>;
   className?: string;
 }) {
+  // On narrow phones "Question 2 of 10" shortens to "2 of 10", so ‹ › always stay on screen.
+  const pos = position?.match(/^(.*?)(\d[\d,]*\s+of\s+\d[\d,]*.*)$/);
   return (
     <div className={`flex items-center gap-2 ${className}`}>
       {onBack && (
         <button
           ref={backRef}
           onClick={onBack}
-          title="Esc"
-          className="focus-ring inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full bg-ink px-3.5 font-sans text-[13.5px] font-medium text-paper active:opacity-80"
+          title={`${backLabel ?? 'Back'} (Esc)`}
+          className="focus-ring inline-flex min-h-9 min-w-0 items-center gap-1.5 rounded-full bg-ink px-3.5 font-sans text-[13.5px] font-medium text-paper active:opacity-80"
         >
-          <ArrowLeft size={16} aria-hidden />
-          {backLabel ?? 'Back'}
+          <ArrowLeft size={16} className="shrink-0" aria-hidden />
+          <span className="truncate">{backLabel ?? 'Back'}</span>
         </button>
       )}
       <span className="min-w-0 flex-1 font-sans text-[12.5px] leading-tight text-ink-soft"><span className="hidden sm:inline">{title}</span></span>
-      {position && <span className="shrink-0 font-sans text-[12.5px] tabular-nums text-ink-soft">{position}</span>}
+      {position && (
+        <span className="shrink-0 whitespace-nowrap font-sans text-[12.5px] tabular-nums text-ink-soft">
+          {pos && pos[1] ? (
+            <>
+              <span className="hidden min-[440px]:inline">{pos[1]}</span>
+              {pos[2]}
+            </>
+          ) : (
+            position
+          )}
+        </span>
+      )}
       {(onPrev !== undefined || onNext !== undefined) && (
         <span className="flex shrink-0 gap-1">
           <button onClick={onPrev ?? undefined} disabled={!onPrev} aria-label={prevLabel} title={`${prevLabel} (←)`} className={navBtn}>

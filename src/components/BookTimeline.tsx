@@ -13,7 +13,7 @@ interface Scale {
   to: number;
   ticks: number[];
   /** row: which line of labels; right: label ends at the line instead of starting there. */
-  marks: { y: number; label: string; row: number; right?: boolean; minor?: boolean }[];
+  marks: { y: number; label: string; short?: string; row: number; right?: boolean; minor?: boolean }[];
 }
 
 const OT: Scale = {
@@ -35,9 +35,9 @@ const NT: Scale = {
   to: 130,
   ticks: [40, 60, 80, 100, 120],
   marks: [
-    { y: 30, label: 'Jesus’ death and resurrection', row: 0 },
+    { y: 30, label: 'Jesus’ death and resurrection', short: 'Resurrection', row: 0 },
     { y: 48, label: 'Paul’s first letters', row: 2, minor: true },
-    { y: 70, label: 'Temple destroyed', row: 1 },
+    { y: 70, label: 'Temple destroyed', short: 'Temple falls', row: 1 },
   ],
 };
 
@@ -100,7 +100,14 @@ function Panel({
               className={`absolute whitespace-nowrap ${m.minor ? 'hidden md:block' : ''} ${m.right ? '-translate-x-full pr-1 text-right' : 'pl-1'}`}
               style={{ left: `${pct(s, m.y)}%`, top: m.row * 19 }}
             >
-              {m.label}
+              {m.short ? (
+                <>
+                  <span className="sm:hidden">{m.short}</span>
+                  <span className="hidden sm:inline">{m.label}</span>
+                </>
+              ) : (
+                m.label
+              )}
               <span className="ml-1 tabular-nums opacity-70">{formatYear(m.y)}</span>
             </span>
           ))}
