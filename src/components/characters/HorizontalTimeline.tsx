@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ScrollFade } from '../ScrollFade';
+import { AppearancePanel, AppearancePreview } from './AppearancePoint';
 import type { Character, RelType } from '../../characterTypes';
 import {
   PRECISION_LABEL,
@@ -113,7 +114,9 @@ export function HorizontalTimeline({ model, arrangement, highlight, zoom, select
   const scroller = useRef<HTMLDivElement>(null);
   const [containerW, setContainerW] = useState(1100);
   const [scrollLeft, setScrollLeft] = useState(0);
-  const [hover, setHover] = useState<{ id: string; cx: number; cy: number } | null>(null);
+  const [hover, setHover] = useState<{ id: string; cx: number; cy: number; k?: number } | null>(null);
+  // A heavenly being's appearance point that was clicked or tapped (k: index into appearanceRefs).
+  const [point, setPoint] = useState<{ id: string; k: number; x: number; y: number } | null>(null);
   const [cursorX, setCursorX] = useState<number | null>(null);
 
   useLayoutEffect(() => {
@@ -427,23 +430,44 @@ export function HorizontalTimeline({ model, arrangement, highlight, zoom, select
               <line x1={0} x2={width} y1={layout.spiritTop - 8} y2={layout.spiritTop - 8} stroke={cssColor('--rule')} strokeDasharray="4 4" />
               {spiritsShown.map((c, i) => {
                 const y = layout.spiritTop + i * SPIRIT_ROW + 12;
-                const xs = (c.appearances ?? []).filter((yr) => yr >= model.lo && yr <= model.hi).map(scale.xOf);
+                const years = (c.appearances ?? []).filter((yr) => yr >= model.lo && yr <= model.hi);
+                const xs = years.map(scale.xOf);
                 if (!xs.length) return null;
                 const role = cssColor(roleCss(c.role));
+                // The appearance nearest the pointer, if within reach (diamonds are small, so allow 16px).
+                const nearest = (e: React.MouseEvent<SVGGElement>) => {
+                  const svg = e.currentTarget.ownerSVGElement!;
+                  const x = e.clientX - svg.getBoundingClientRect().left;
+                  let best = -1;
+                  xs.forEach((px, k) => {
+                    if (Math.abs(px - x) <= 16 && (best < 0 || Math.abs(px - x) < Math.abs(xs[best] - x))) best = k;
+                  });
+                  return best < 0 ? null : (c.appearances ?? []).indexOf(years[best]);
+                };
                 return (
                   <g
                     key={c.id}
+                    data-appearance-row=""
                     opacity={isActive(c.id) ? 1 : 0.16}
                     className="cursor-pointer"
-                    onClick={() => onSelect(c.id)}
-                    onMouseEnter={(e) => setHover({ id: c.id, cx: e.clientX, cy: e.clientY })}
+                    onClick={(e) => {
+                      const k = nearest(e);
+                      if (k != null && c.appearanceRefs) {
+                        setHover(null);
+                        setPoint({ id: c.id, k, x: e.clientX, y: e.clientY });
+                      } else onSelect(c.id);
+                    }}
+                    onMouseEnter={(e) => setHover({ id: c.id, cx: e.clientX, cy: e.clientY, k: nearest(e) ?? undefined })}
+                    onMouseMove={(e) => setHover({ id: c.id, cx: e.clientX, cy: e.clientY, k: nearest(e) ?? undefined })}
                     onMouseLeave={() => setHover(null)}
                   >
                     <rect x={xs[0] - 6} y={y - 10} width={xs[xs.length - 1] - xs[0] + 12} height={20} fill="transparent" />
                     <line x1={xs[0]} x2={xs[xs.length - 1]} y1={y} y2={y} stroke={role} strokeDasharray="2 4" strokeOpacity={0.6} />
-                    {xs.map((x, k) => (
-                      <path key={k} d={`M${x},${y - 4} L${x + 4},${y} L${x},${y + 4} L${x - 4},${y} Z`} fill={role} />
-                    ))}
+                    {xs.map((x, k) => {
+                      const on = point?.id === c.id && c.appearances?.[point.k] === years[k];
+                      const r = on ? 6.5 : 4;
+                      return <path key={k} d={`M${x},${y - r} L${x + r},${y} L${x},${y + r} L${x - r},${y} Z`} fill={role} stroke={on ? cssColor('--ink') : 'none'} strokeWidth={1.5} />;
+                    })}
                     <text x={Math.min(xs[0] + 8, width - 220)} y={y - 6} className="fill-ink font-sans text-[12px] font-semibold">
                       {c.name}
                       <tspan className="fill-ink-soft font-normal"> · {c.title} · appearances</tspan>
@@ -471,6 +495,10 @@ export function HorizontalTimeline({ model, arrangement, highlight, zoom, select
               top: hover.cy + 150 > window.innerHeight ? hover.cy - 120 : hover.cy + 14,
             }}
           >
+            {hover.k != null && hovered.appearanceRefs ? (
+              <AppearancePreview c={hovered} k={hover.k} />
+            ) : (
+            <>
             <div className="font-display text-base font-semibold leading-tight">{hovered.name}</div>
             <div className="font-sans text-xs text-ink-soft">
               {hovered.title} · {hovered.role}
@@ -500,9 +528,25 @@ export function HorizontalTimeline({ model, arrangement, highlight, zoom, select
                 ) : null;
               })}
             </div>
+            </>
+            )}
           </div>,
           document.body,
         )}
+      {point && characterById[point.id] && (
+        <AppearancePanel
+          c={characterById[point.id]}
+          k={point.k}
+          at={{ x: point.x, y: point.y }}
+          onStep={(k) => setPoint((p) => (p ? { ...p, k } : p))}
+          onClose={() => setPoint(null)}
+          onProfile={() => {
+            const id = point.id;
+            setPoint(null);
+            onSelect(id);
+          }}
+        />
+      )}
     </div>
   );
 }

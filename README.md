@@ -60,7 +60,7 @@ There are 266 people, from Adam to the early church. The list includes everyone 
 
 ![The timeline of biblical characters](docs/screenshots/characters-timeline.png)
 
-- **Timeline.** Everyone is placed on one time axis. You can arrange people by when they lived or by book; "By book" puts Ezra and Nehemiah together, for example. Move your mouse across the timeline to see who was alive in a given year.
+- **Timeline.** Everyone is placed on one time axis. You can arrange people by when they lived or by book; "By book" puts Ezra and Nehemiah together, for example. Move your mouse across the timeline to see who was alive in a given year. Satan, Gabriel and Michael have no lifespan, so each appears as a line of diamonds, one for each year the text shows them; hover over a diamond to preview it, or click it for what happens there and the passages behind it (each opens the WEB/BSB pop-up), with ‹ › to step along the line. Their profiles list every appearance with its passages, which is how phones show them.
 - **Line of Jesus.** A red line traces all 65 generations from Adam to Jesus.
 - **Filters.** Narrow the list by Old or New Testament, era, book, role, or a name search. The timeline zooms to fit whoever is left. On a phone the filters fold into one row (Filters · number active, the count, Clear); tap Filters for a sheet where every change applies at once and the button shows the live count ("Show 70 people").
 - **Person page.** Click anyone to see a short biography, their dates and how certain they are, which books they appear in, and their relationships. You can jump straight to a related person, or step through everyone shown with ‹ ›.
@@ -183,6 +183,8 @@ The JSON files in `src/data/` are generated from the open datasets listed above.
 ```bash
 # Characters (needs Theographic people.json, verses.json, books.json)
 node scripts/characters/build-characters.cjs <theographic-json-dir> src/data/biblicalCharacters.json
+# then the passages behind each appearance of Satan, Gabriel and Michael
+node scripts/characters/add-appearance-refs.cjs <theographic-json-dir> src/data/biblicalCharacters.json
 
 # Map (also needs places.json, plus OpenBible's ancient.jsonl)
 node scripts/geography/build-geography.mjs <theographic-json-dir> <openbible-data-dir>

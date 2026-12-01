@@ -62,6 +62,8 @@ export interface Character {
   lineage: { generation: number; note?: string } | null;
   /** Spiritual beings only: distinct narrative years they appear in. */
   appearances?: number[];
+  /** Spiritual beings only: for each of those years, what happens and the passages, as compact ranges. */
+  appearanceRefs?: { year: number; refs: string; note: string }[];
   /** Sorted by verse mentions, descending. */
   books: CharacterBook[];
   summary: string;

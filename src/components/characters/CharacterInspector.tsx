@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { DetailSheet } from '../DetailSheet';
 import { RefText } from '../ScriptureRef';
-import { ArrowLeft, ArrowRight, BookMarked, CalendarRange, ChevronDown, ChevronUp, Gauge, GitCommitVertical, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookMarked, BookOpen, CalendarRange, ChevronDown, ChevronUp, Gauge, GitCommitVertical, Users } from 'lucide-react';
+import { appearanceYear } from './AppearancePoint';
 import type { Character, RelType } from '../../characterTypes';
 import {
   ERAS,
@@ -98,6 +99,25 @@ export function CharacterInspector({ character: c, activeBook, onClose, onJump, 
             {c.dates.note && <div className="mt-1 text-xs italic text-ink-soft"><RefText text={c.dates.note} /></div>}
           </div>
         </div>
+
+        {c.appearanceRefs && c.appearanceRefs.length > 0 && (
+          <Section icon={<BookOpen size={12} aria-hidden />} title="Appearances in Scripture" aside={<span className="font-sans text-[12px] text-ink-soft">{c.appearanceRefs.length} points on the timeline</span>}>
+            <ol className="space-y-2.5">
+              {c.appearanceRefs.map((a) => (
+                <li key={a.year} className="grid grid-cols-[5.25rem_1fr] gap-x-2">
+                  <span className="pt-0.5 font-sans text-[12px] font-semibold tabular-nums text-ink-soft">{appearanceYear(a.year)}</span>
+                  <span>
+                    <span className="block font-serif text-[15px] leading-snug">{a.note}</span>
+                    <span className="block font-sans text-[13px] leading-relaxed">
+                      <RefText text={a.refs} />
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-2 font-sans text-[12px] text-ink-soft">Years follow the Theographic Bible Metadata and are approximate. Tap a reference to read it.</p>
+          </Section>
+        )}
 
         {(c.id === 'jacob' || twelveSons.some((s) => s.id === c.id)) && (
           <Section

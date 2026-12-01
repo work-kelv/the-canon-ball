@@ -88,7 +88,16 @@ const DASH = '[–—-]';
 const NUM_RANGE = `\\d+(?::\\d+[ab]?)?(?:\\s*${DASH}\\s*\\d+(?::\\d+[ab]?)?)?`;
 /** Book name (optionally with a period) followed by chapter[:verse][–[chapter:]verse] */
 const REF_RE = new RegExp(`(?<![A-Za-z0-9])(${NAMES.join('|')})\\.?\\s?(${NUM_RANGE})`, 'gi');
-const CONT_RE = new RegExp(`^(\\s*[;,]\\s*|\\s+and\\s+)(${NUM_RANGE})(?![\\d:A-Za-z])`, 'i');
+/** The rest of a numbered book's name ("Thessalonians" in "2 Thessalonians"), so that "; 2 Thessalonians 2:9"
+ *  starts a new reference instead of being read as chapter 2 of the previous book. */
+const NUMBERED_REST = [
+  ...new Set(
+    Object.keys(ALIAS)
+      .filter((n) => /^[123] ?[a-z]/.test(n))
+      .map((n) => escapeRe(n.replace(/^[123] ?/, '')).replace(/ /g, '\\s?')),
+  ),
+];
+const CONT_RE = new RegExp(`^(\\s*[;,]\\s*|\\s+and\\s+)(${NUM_RANGE})(?![\\d:A-Za-z])(?!\\s?(?:${NUMBERED_REST.join('|')})\\b)`, 'i');
 
 export interface RefSegment {
   book: string;
