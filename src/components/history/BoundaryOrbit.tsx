@@ -370,12 +370,16 @@ export function BoundaryOrbit() {
   };
   // Phones and tablets: the first tap shows the name (the diagram only has initials), the second opens the card.
   const [peek, setPeek] = useState<string | null>(null);
-  const tap = (s: Sel) => {
+  const tap = (s: Sel, fromChip = false) => {
     if (window.matchMedia('(min-width: 1024px)').matches) return setSelRaw(s);
     const k = keyOf(s);
     setSelRaw(s);
     if (peek === k) setSheet(true);
-    else setPeek(k);
+    else {
+      setPeek(k);
+      // A name chip below the diagram: bring the diagram into view so its name label shows.
+      if (fromChip) svgRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
   };
   const compare = (id: string) => {
     setSheet(false);
@@ -720,7 +724,7 @@ export function BoundaryOrbit() {
                     return (
                       <button
                         key={keyOf(it.sel)}
-                        onClick={() => setSel(it.sel)}
+                        onClick={() => tap(it.sel, true)}
                         aria-pressed={on}
                         className={`focus-ring inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-sans text-[12px] font-medium ${on ? 'border-transparent text-paper' : 'border-rule'}`}
                         style={on ? { background: cssColor(it.css) } : undefined}
