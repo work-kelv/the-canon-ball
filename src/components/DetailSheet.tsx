@@ -308,7 +308,7 @@ export function DetailSheet({
       aria-label={labelledBy ? undefined : label}
       aria-labelledby={labelledBy}
       style={{ ['--sheet-h' as string]: `${phoneHeight}vh` }}
-      className={`animate-sheet pointer-events-auto fixed inset-x-0 bottom-0 z-50 flex max-h-[var(--sheet-h)] flex-col overflow-hidden rounded-t-2xl border-t border-rule bg-paper shadow-[0_-12px_40px_rgb(0_0_0/0.18)] md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-full md:rounded-none md:border-l md:border-t-0 md:shadow-2xl ${WIDTH[width]}`}
+      className={`animate-sheet pointer-events-auto fixed inset-x-0 bottom-0 z-[65] flex max-h-[var(--sheet-h)] flex-col overflow-hidden rounded-t-2xl border-t border-rule bg-paper shadow-[0_-12px_40px_rgb(0_0_0/0.18)] md:inset-y-0 md:left-auto md:right-0 md:max-h-none md:w-full md:rounded-none md:border-l md:border-t-0 md:shadow-2xl ${WIDTH[width]}`}
     >
       <button
         type="button"
@@ -354,7 +354,7 @@ export function DetailSheet({
 
   return createPortal(
     modal ? (
-      <div className="fixed inset-0 z-50">
+      <div className="fixed inset-0 z-[65]">
         <div ref={shadeRef} className="animate-fade absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose} aria-hidden />
         {panel}
       </div>

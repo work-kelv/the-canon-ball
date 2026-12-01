@@ -10,7 +10,7 @@ import type { GeometryCollection, Topology } from 'topojson-specification';
 // Coastlines/borders (~750 KB) are fetched as a separate static asset rather than bundled.
 import worldUrl from 'world-atlas/countries-50m.json?url';
 import { cssColor } from '../../lib/characters';
-import { type AnimRoute, type BookGeo, type Journey, LEG_STYLE, REGIONS } from '../../lib/geography';
+import { type AnimRoute, type BookGeo, type Journey, LEG_STYLE, REGIONS, places } from '../../lib/geography';
 
 export type Selection =
   | { kind: 'place'; placeId: string }
@@ -25,8 +25,8 @@ interface Props {
   book: BookGeo | null;
   journeys: Journey[];
   showBorders: boolean;
-  /** Changing `id` flies the map to fit these [lng, lat] points. */
-  flyTo: { id: number; points: [number, number][] };
+  /** Changing `id` flies the map to fit these [lng, lat] points (one point: centres on it, zoomed in). */
+  flyTo: { id: number; points: [number, number][]; duration?: number; zoom?: number };
   /** Screen space kept clear when fitting (e.g. under an overlay card). */
   fitPadding?: { top: number; left: number };
   selected: Selection | null;
@@ -307,13 +307,13 @@ export function MapCanvas({ mode, book, journeys, showBorders, flyTo, fitPadding
     const aw = w - pl - pr;
     const ah = h - pt - pb;
     const single = dx < 4 && dy < 4;
-    const k = single ? 14 : Math.min(40, (route ? 0.72 : 0.8) / Math.max(dx / aw, dy / ah));
+    const k = single ? flyTo.zoom ?? 14 : Math.min(40, (route ? 0.72 : 0.8) / Math.max(dx / aw, dy / ah));
     const cx = (x0 + x1) / 2;
     const cy = (y0 + y1) / 2;
     // A footprint as wide as the whole map: just show the whole map.
     const target =
       k <= 1.05 && !route ? zoomIdentity : zoomIdentity.translate(pl + aw / 2, pt + ah / 2).scale(Math.max(k, 1)).translate(-cx, -cy);
-    select(svg).transition().duration(850).call(z.transform, target);
+    select(svg).transition().duration(reduced ? 0 : flyTo.duration ?? 850).call(z.transform, target);
   }, [flyTo.id, projection, w, h]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const k = t.k;
@@ -574,6 +574,31 @@ export function MapCanvas({ mode, book, journeys, showBorders, flyTo, fitPadding
           {journeyLayer}
         </g>
         {routeLayer}
+        {/* The selected place (from search or the map): a ring and its name, wherever it is */}
+        {(() => {
+          if (selected?.kind !== 'place' || route) return null;
+          const p = places[selected.placeId];
+          if (!p) return null;
+          const [x, y] = P(p.lat, p.lng);
+          // A book's key places already carry their name.
+          const named = mode === 'books' && book?.keyLocations.some((l) => l.placeId === p.id && l.placeId !== book.origin.placeId && l.placeId !== book.destinationOrSetting.placeId);
+          const tw = textW(p.name) * 1.12;
+          const col = cssColor('--rel-rival');
+          return (
+            <g data-found={p.id} onClick={(e) => e.stopPropagation()}>
+              <circle cx={x} cy={y} r={15} fill={cssColor('--rel-rival', 0.14)} stroke={col} strokeWidth={2} className="orbit-pulse" />
+              <circle cx={x} cy={y} r={5} fill={col} stroke={paper} strokeWidth={2} />
+              {!named && (
+                <g transform={`translate(${x}, ${y - 30})`} className="pointer-events-none">
+                  <rect x={-tw / 2 - 8} y={-12} width={tw + 16} height={21} rx={10.5} fill={col} />
+                  <text textAnchor="middle" y={3} className="font-sans text-[12.5px] font-semibold" style={{ fill: paper }}>
+                    {p.name}
+                  </text>
+                </g>
+              )}
+            </g>
+          );
+        })()}
       </svg>
 
       {/* Route player */}

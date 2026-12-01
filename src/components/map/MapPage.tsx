@@ -7,6 +7,7 @@ import {
   type BookGeo,
   type BookJourney,
   type Journey,
+  type PlaceInfo,
   KIND_LABEL,
   LEG_STYLE,
   REGIONS,
@@ -20,6 +21,7 @@ import { Segmented } from '../characters/controls';
 import { RefText } from '../ScriptureRef';
 import { MapCanvas, type Selection } from './MapCanvas';
 import { DetailHeader, DetailSheet, useDetailKeys, useMedia } from '../DetailSheet';
+import { PlaceSearch } from './PlaceSearch';
 import { BOOK_INTROS } from '../../lib/bookIntros';
 
 type Mode = 'books' | 'journeys';
@@ -733,14 +735,15 @@ export function MapPage() {
   const [sel, setSel] = useState<Selection | null>(null);
   const [route, setRoute] = useState<AnimRoute | null>(null);
   const [playToken, setPlayToken] = useState(0);
-  const [fly, setFly] = useState<{ id: number; points: [number, number][] }>({ id: 0, points: [] });
-  const flyTo = (points: [number, number][]) => setFly((f) => ({ id: f.id + 1, points }));
+  const [fly, setFly] = useState<{ id: number; points: [number, number][]; duration?: number; zoom?: number }>({ id: 0, points: [] });
+  const flyTo = (points: [number, number][], duration?: number, zoom?: number) => setFly((f) => ({ id: f.id + 1, points, duration, zoom }));
   const mapRef = useRef<HTMLDivElement>(null);
   // Full-screen map: Esc or the button closes it; the page behind doesn't scroll meanwhile.
   const [expanded, setExpanded] = useState(false);
   useEffect(() => {
     if (!expanded) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setExpanded(false);
+    // Esc closes an open place sheet (or verse pop-up) first, then the full-screen map.
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('[role=dialog]') && setExpanded(false);
     const prev = document.documentElement.style.overflow;
     document.documentElement.style.overflow = 'hidden';
     window.addEventListener('keydown', onKey);
@@ -867,6 +870,15 @@ export function MapPage() {
       if (r.top < -8 || r.bottom > window.innerHeight * 0.45) window.scrollTo({ top: r.top + window.scrollY - 8, behavior: 'smooth' });
     }
   };
+  // A place picked in search: stop any journey playing, open its details, and fly to it.
+  const goToPlace = (p: PlaceInfo) => {
+    clearAdvance();
+    setQueue(null);
+    setRoute(null);
+    select({ kind: 'place', placeId: p.id });
+    // Close enough to pick out the place, wide enough to see its neighbours.
+    flyTo([[p.lng, p.lat]], 750, 6);
+  };
   // Previous / next: the other stops on the same leg, the book's key places, or its two pins.
   const nav: InspectorNav | null = (() => {
     if (!sel) return null;
@@ -901,6 +913,7 @@ export function MapPage() {
       <MapIntro />
       {/* Controls */}
       <div className="flex min-w-0 flex-wrap items-center gap-2 pb-3">
+        <PlaceSearch onPick={goToPlace} className="w-full sm:w-72" />
         <Segmented<Mode>
           label="Map mode"
           value={mode}
@@ -1006,6 +1019,7 @@ export function MapPage() {
             >
               {expanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
             </button>
+            {expanded && !route && <PlaceSearch onPick={goToPlace} className="absolute left-2 top-2 z-10 w-[min(20rem,calc(100%-3.5rem))]" />}
             <MapCanvas
               mode={mode}
               book={book}
@@ -1028,7 +1042,7 @@ export function MapPage() {
           id="map-details"
           className="order-2 min-w-0 scroll-mt-[calc(max(30vh,210px)+2rem)] space-y-3 md:order-3 md:col-span-2 md:scroll-mt-[calc(52vh+1.5rem)] xl:sticky xl:top-2 xl:col-span-1 xl:h-[74vh] xl:self-start xl:overflow-y-auto xl:overscroll-contain xl:pr-1"
         >
-          {sel && <Inspector sel={sel} book={book} onClose={() => setSel(null)} onPickBook={pickBook} nav={nav} asSheet={phone} />}
+          {sel && <Inspector sel={sel} book={book} onClose={() => setSel(null)} onPickBook={pickBook} nav={nav} asSheet={phone || expanded} />}
           {mode === 'journeys' && (
             <JourneysPanel
               active={active}

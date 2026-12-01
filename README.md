@@ -87,6 +87,7 @@ The map covers the Mediterranean and the Ancient Near East, drawn in a parchment
   - The Babylonian exile and return
   - Jesus' ministry
   - Paul's three missionary journeys and his voyage to Rome
+- **Search places.** A search box above the map finds any of the 232 places as you type: by its ancient name (a one-letter slip is forgiven, so “Jerusalm” finds Jerusalem), its modern name or country (“Iraq”), or words from its dictionary note. Matches are highlighted, with the modern site and how many verses name it. Pick one (tap, or ↑ ↓ and Enter) and the map flies there, marks it with a ring and its name, and opens its details. The full-screen map has the same search, and its details open in a sheet over the map.
 - **Place details.** Click any place (‹ › steps through a journey's stops or a book's key places) to see its modern site and country, a note from Easton's Bible Dictionary, the books that mention it, and the people connected with it.
 
 | Great journeys (Paul's 2nd journey) | Click a reference to read it |
