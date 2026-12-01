@@ -758,21 +758,29 @@ export function BoundaryOrbit() {
         )}
 
         <div className="lg:col-start-1 lg:row-start-2">
-          <div className="mb-2 flex min-h-9 flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center font-sans text-[13px] text-ink-soft lg:hidden" aria-live="polite">
+          <div className="mb-4 lg:hidden" aria-live="polite">
             {peek === selKey ? (
-              <>
-                <span>
-                  <b className="text-ink">{sel.kind === 'family' ? `${selName} family` : selName}</b>
-                  {selFamily && sel.kind === 'member' ? ` · ${selFamily.name}` : ''}
+              <div
+                className="flex items-center gap-3 rounded-md border border-rule bg-paper px-3 py-2 shadow-sm"
+                style={{ boxShadow: `inset 4px 0 0 ${cssColor(linkCss)}` }}
+              >
+                <span className="min-w-0 flex-1 pl-1">
+                  <span className="eyebrow block">Selected</span>
+                  <b className="block font-display text-[18px] font-semibold leading-tight" style={{ color: cssColor(linkCss) }}>
+                    {sel.kind === 'family' ? `${selName} family` : selName}
+                  </b>
+                  {selFamily && sel.kind === 'member' && <span className="block font-sans text-[12.5px] text-ink-soft">{selFamily.name} family</span>}
+                  {selGroup && <span className="block font-sans text-[12.5px] text-ink-soft">{selGroup.category ?? RING_LABEL[selGroup.ring]}</span>}
                 </span>
-                <button onClick={() => setSheet(true)} className="focus-ring inline-flex min-h-9 items-center rounded-full bg-ink px-3.5 font-medium text-paper">
+                <button onClick={() => setSheet(true)} className="focus-ring inline-flex min-h-9 shrink-0 items-center rounded-full bg-ink px-3.5 font-sans text-[13px] font-medium text-paper">
                   See details
                 </button>
-              </>
+              </div>
             ) : (
-              <span>Tap a church once to see its name, and again for its details.</span>
+              <p className="text-center font-sans text-[13px] italic text-ink-soft">Tap a church once to see its name, and again for its details.</p>
             )}
           </div>
+          <h4 className="eyebrow mb-1.5 border-t border-rule pt-3 text-center">How to read the diagram</h4>
           <p className="text-center font-sans text-[13px]">
             <b>At the core:</b> the Trinity · Jesus is God · the cross · Scripture · grace
           </p>
@@ -790,7 +798,8 @@ export function BoundaryOrbit() {
               dashed circle: the shared faith of the historic creeds · dashed dot: distinctive teachings, or another religion
             </span>
           </div>
-          <ol className="mt-3 grid gap-1.5 font-sans text-[12px] sm:grid-cols-2">
+          <h4 className="eyebrow mb-1.5 mt-4">The five core beliefs</h4>
+          <ol className="grid gap-1.5 font-sans text-[12px] sm:grid-cols-2">
             {boundaryTests.map((t, i) => (
               <li key={t.id} className="flex gap-2 rounded-md border border-rule bg-paper/70 px-2.5 py-1.5">
                 <span className="font-semibold tabular-nums text-ink-soft">{i + 1}</span>
