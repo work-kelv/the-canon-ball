@@ -517,11 +517,11 @@ export function TraditionsCompare() {
       <div id="compare-churches" className="section-anchor space-y-2">
         <div>
           <h3 className="font-display text-2xl font-semibold">
-            <span className="mr-2 text-ink-soft">2</span>Compare any two churches
+            <span className="mr-2 text-ink-soft">2</span>Look up a church, or compare two
           </h3>
           <p className="max-w-3xl font-sans text-[13px] text-ink-soft">
-            Every church and movement in the Core beliefs circle, on the same plain questions: Methodist and Baptist, Coptic and Catholic, or any
-            other pair. Or pick one question and read every church’s answer.
+            Every church and movement in the Core beliefs circle, on the same plain questions. Read about one church, put two side by side
+            (Methodist and Baptist, Coptic and Catholic…), or pick one question and read every church’s answer.
           </p>
         </div>
         <ChurchCompare />

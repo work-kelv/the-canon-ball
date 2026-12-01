@@ -30,6 +30,8 @@ export const COMPARE_ENTRIES: Entry[] = [
 const byId = (id: string) => COMPARE_ENTRIES.find((e) => e.id === id)!;
 const GROUPS = [...new Set(COMPARE_ENTRIES.map((e) => e.group))];
 
+type Mode = 'one' | 'pair' | 'question';
+
 /** Ask the comparison to show this church (from a detail card elsewhere on the page). */
 export const COMPARE_EVENT = 'canon:compare-church';
 export const canCompare = (id: string) => !!CHURCHES[id];
@@ -164,23 +166,7 @@ function Pair({ a, b }: { a: Entry; b: Entry }) {
           ))}
         </section>
       ))}
-      <div className="font-sans text-[12px] leading-relaxed text-ink-soft">
-        <span className="font-semibold text-ink">In their own words: </span>
-        {[a, b].map((e, i) => (
-          <Fragment key={e.id}>
-            {i > 0 && ' · '}
-            {CHURCHES[e.id].sources.map((s, j) => (
-              <Fragment key={s.url}>
-                {j > 0 && ', '}
-                <a href={s.url} target="_blank" rel="noreferrer" className="inline-flex min-h-6 items-center gap-0.5 underline decoration-rule underline-offset-2 hover:decoration-ink">
-                  {s.label}
-                  <ExternalLink size={10} aria-hidden />
-                </a>
-              </Fragment>
-            ))}
-          </Fragment>
-        ))}
-      </div>
+      <Sources entries={[a, b]} />
     </div>
   );
 }
@@ -214,7 +200,7 @@ function OneQuestion({ q, onPick }: { q: Question; onPick: (id: string) => void 
               <li key={entries[0].id} className="px-3 py-2.5">
                 <span className="mb-0.5 flex flex-wrap gap-x-2 font-sans text-[12px] font-bold uppercase tracking-wide">
                   {entries.map((e, i) => (
-                    <button key={e.id} onClick={() => onPick(e.id)} className="focus-ring min-h-6 rounded-sm uppercase hover:underline" style={{ color: cssColor(e.css) }} title={`Compare ${e.name} with another church`}>
+                    <button key={e.id} onClick={() => onPick(e.id)} className="focus-ring min-h-6 rounded-sm uppercase hover:underline" style={{ color: cssColor(e.css) }} title={`Read about ${e.name}`}>
                       {e.name}
                       {i < entries.length - 1 ? ',' : ''}
                     </button>
@@ -230,9 +216,82 @@ function OneQuestion({ q, onPick }: { q: Question; onPick: (id: string) => void 
   );
 }
 
+/** Where a church's teaching is summarised from. */
+function Sources({ entries }: { entries: Entry[] }) {
+  return (
+    <div className="font-sans text-[12px] leading-relaxed text-ink-soft">
+      <span className="font-semibold text-ink">In their own words: </span>
+      {entries.map((e, i) => (
+        <Fragment key={e.id}>
+          {i > 0 && ' · '}
+          {CHURCHES[e.id].sources.map((s, j) => (
+            <Fragment key={s.url}>
+              {j > 0 && ', '}
+              <a href={s.url} target="_blank" rel="noreferrer" className="inline-flex min-h-6 items-center gap-0.5 underline decoration-rule underline-offset-2 hover:decoration-ink">
+                {s.label}
+                <ExternalLink size={10} aria-hidden />
+              </a>
+            </Fragment>
+          ))}
+        </Fragment>
+      ))}
+    </div>
+  );
+}
+
+/** One church, read like a short article: each question a heading, its answer below. */
+function Profile({ e, onCompare }: { e: Entry; onCompare: () => void }) {
+  const c = CHURCHES[e.id];
+  const col = cssColor(e.css);
+  const answer = 'font-serif text-[17px] leading-relaxed';
+  return (
+    <article className="overflow-hidden rounded-md border border-rule bg-paper/85" style={{ boxShadow: `inset 4px 0 0 ${col}` }}>
+      <header className="px-5 pb-3 pt-4" style={{ background: `linear-gradient(120deg, ${cssColor(e.css, 0.14)}, transparent 75%)` }}>
+        <span className="eyebrow">{e.group === BEYOND ? BEYOND : `${e.group} family`}</span>
+        <h4 className="font-display text-[28px] font-semibold leading-tight" style={{ color: col }}>
+          {e.name}
+        </h4>
+      </header>
+      {ROWS.map((g, gi) => (
+        <section key={g.group} className="border-t border-rule px-5 py-4">
+          <h5 className="eyebrow mb-3">{g.group}</h5>
+          <dl className="space-y-4">
+            {gi === 1 && (
+              <div>
+                <dt className="mb-1 font-sans text-[14px] font-semibold">The five core beliefs</dt>
+                <dd>
+                  <CoreList e={e} />
+                </dd>
+              </div>
+            )}
+            {g.rows.map((r) => (
+              <div key={r.id}>
+                <dt className="mb-1 font-sans text-[14px] font-semibold">{r.label}</dt>
+                <dd className={answer}>
+                  <RefText text={c[r.id]} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      ))}
+      <footer className="space-y-3 border-t border-rule px-5 py-4">
+        <button
+          onClick={onCompare}
+          className="focus-ring inline-flex min-h-10 items-center gap-2 rounded-full bg-ink px-4 font-sans text-[14px] font-medium text-paper"
+        >
+          <ArrowLeftRight size={15} aria-hidden /> Compare {e.name} with another church
+        </button>
+        <Sources entries={[e]} />
+      </footer>
+    </article>
+  );
+}
+
 export function ChurchCompare() {
   const [{ a, b }, setPair] = useState({ a: 'methodist', b: 'baptist' });
-  const [mode, setMode] = useState<'pair' | 'question'>('pair');
+  const [mode, setMode] = useState<Mode>('one');
+  const [one, setOne] = useState('methodist');
   const [q, setQ] = useState<Question>('baptism');
 
   // A detail card elsewhere asked to compare one church: put it on the left.
@@ -252,16 +311,31 @@ export function ChurchCompare() {
 
   return (
     <div className="space-y-3">
-      <Segmented<'pair' | 'question'>
-        label="Comparison view"
+      <Segmented<Mode>
+        label="View"
         value={mode}
         onChange={setMode}
         options={[
-          { id: 'pair', label: 'Two side by side' },
-          { id: 'question', label: 'One question, every church' },
+          { id: 'one', label: 'One church' },
+          { id: 'pair', label: 'Compare two' },
+          { id: 'question', label: 'One question' },
         ]}
       />
-      {mode === 'pair' ? (
+      {mode === 'one' ? (
+        <>
+          <div className="rounded-md border border-rule bg-paper/85 px-3 py-3">
+            <ChurchPicker label="Church" value={one} onChange={setOne} other="" />
+          </div>
+          <Profile
+            e={byId(one)}
+            onCompare={() => {
+              setPair((p) => (one === p.a ? p : { a: one, b: p.b === one ? p.a : p.b }));
+              setMode('pair');
+              document.getElementById('compare-churches')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }}
+          />
+        </>
+      ) : mode === 'pair' ? (
         <>
           <div className="flex items-end gap-2 rounded-md border border-rule bg-paper/85 px-3 py-3">
             <ChurchPicker label="Compare" value={a} onChange={pickA} other={b} />
@@ -292,13 +366,14 @@ export function ChurchCompare() {
                 </option>
               ))}
             </select>
-            <span className="mt-1 block font-sans text-[12px] text-ink-soft">Churches that give the same answer are grouped. Tap a name to compare it with another church.</span>
+            <span className="mt-1 block font-sans text-[12px] text-ink-soft">Churches that give the same answer are grouped. Tap a name to read about that church.</span>
           </label>
           <OneQuestion
             q={q}
             onPick={(id) => {
-              pickA(id);
-              setMode('pair');
+              setOne(id);
+              setMode('one');
+              document.getElementById('compare-churches')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
             }}
           />
         </>
