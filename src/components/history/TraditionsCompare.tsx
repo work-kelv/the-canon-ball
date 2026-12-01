@@ -5,6 +5,7 @@ import { type Topic, commonGround, familyMembers, familyOverview, topics, tradit
 import { RefText } from '../ScriptureRef';
 import { Fold } from '../sections';
 import { DetailSheet } from '../DetailSheet';
+import { ChurchCompare } from './ChurchCompare';
 
 // ── Units: what is compared. Either the four families (Protestant shown as the range of its
 //    branches) or all eight traditions one by one. ──
@@ -512,12 +513,26 @@ export function TraditionsCompare() {
         <OverviewTable onTopic={openTopic} />
       </div>
 
-      {/* 2. The traditions within the families */}
+      {/* 2. Any two churches side by side */}
+      <div id="compare-churches" className="section-anchor space-y-2">
+        <div>
+          <h3 className="font-display text-2xl font-semibold">
+            <span className="mr-2 text-ink-soft">2</span>Compare any two churches
+          </h3>
+          <p className="max-w-3xl font-sans text-[13px] text-ink-soft">
+            Every church and movement in the Core beliefs circle, on the same plain questions: Methodist and Baptist, Coptic and Catholic, or any
+            other pair. Or pick one question and read every church’s answer.
+          </p>
+        </div>
+        <ChurchCompare />
+      </div>
+
+      {/* 3. The traditions within the families */}
       <Fold
         id="eight-traditions"
         title={
           <>
-            <span className="mr-2 text-ink-soft">2</span>Eight traditions in four families
+            <span className="mr-2 text-ink-soft">3</span>Eight traditions in four families
           </>
         }
         summary={`The Protestant family is made up of several traditions that differ among themselves, so the questions below look at each of them separately.`}
@@ -525,11 +540,11 @@ export function TraditionsCompare() {
         <FamilyGroups />
       </Fold>
 
-      {/* 3. The ten questions, tradition by tradition */}
+      {/* 4. The ten questions, tradition by tradition */}
       <div className="space-y-3">
         <div>
           <h3 className="font-display text-2xl font-semibold">
-            <span className="mr-2 text-ink-soft">3</span>Ten questions, tradition by tradition
+            <span className="mr-2 text-ink-soft">4</span>Ten questions, tradition by tradition
           </h3>
           <p className="max-w-3xl font-sans text-[13px] text-ink-soft">
             Each question is a line between two answers, with all eight traditions placed along it. Tap a question for the full story,

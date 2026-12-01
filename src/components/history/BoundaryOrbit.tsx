@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { CircleCheck, CircleDot, CircleX, ExternalLink, Info, Quote } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeftRight, CircleCheck, CircleDot, CircleX, ExternalLink, Info, Quote } from 'lucide-react';
 import { cssColor } from '../../lib/characters';
 import {
   type BoundaryGroup,
@@ -23,6 +23,8 @@ import {
 import { RefText } from '../ScriptureRef';
 import { DetailHeader, DetailSheet, useMedia } from '../DetailSheet';
 import { Segmented } from '../characters/controls';
+import { jumpTo } from '../sections';
+import { COMPARE_EVENT, canCompare } from './ChurchCompare';
 import { ChalcedonExplainer, CREED_CSS, CreedStatusMark, NonCreedalExplainer, STATUS_STYLE, statusLook } from './CreedCompare';
 
 const rad = (d: number) => (d * Math.PI) / 180;
@@ -265,7 +267,21 @@ function FamilyDetail({ f, onPick }: { f: ChurchFamily; onPick: (s: Sel) => void
   );
 }
 
-function MemberDetail({ f, m, onPick }: { f: ChurchFamily; m: FamilyMember; onPick: (s: Sel) => void }) {
+function CompareButton({ id, name, onCompare }: { id: string; name: string; onCompare?: (id: string) => void }) {
+  if (!onCompare || !canCompare(id)) return null;
+  return (
+    <div className="border-t border-rule px-4 py-3">
+      <button
+        onClick={() => onCompare(id)}
+        className="focus-ring inline-flex min-h-9 items-center gap-2 rounded-full border border-rule px-3.5 font-sans text-[13px] font-medium hover:border-ink/50"
+      >
+        <ArrowLeftRight size={15} aria-hidden /> Compare {name} with another church
+      </button>
+    </div>
+  );
+}
+
+function MemberDetail({ f, m, onPick, onCompare }: { f: ChurchFamily; m: FamilyMember; onPick: (s: Sel) => void; onCompare?: (id: string) => void }) {
   return (
     <div className="overflow-hidden rounded-md border border-rule bg-paper shadow-sm">
       <Header
@@ -310,11 +326,12 @@ function MemberDetail({ f, m, onPick }: { f: ChurchFamily; m: FamilyMember; onPi
           </p>
         </Section>
       )}
+      <CompareButton id={m.id} name={m.name} onCompare={onCompare} />
     </div>
   );
 }
 
-function GroupDetail({ g }: { g: BoundaryGroup }) {
+function GroupDetail({ g, onCompare }: { g: BoundaryGroup; onCompare?: (id: string) => void }) {
   return (
     <div className="overflow-hidden rounded-md border border-rule bg-paper shadow-sm">
       <Header
@@ -337,6 +354,7 @@ function GroupDetail({ g }: { g: BoundaryGroup }) {
         <p className="font-serif text-[15px] leading-relaxed">{g.why}</p>
         <Extras x={g} />
       </Section>
+      <CompareButton id={g.id} name={g.name} onCompare={onCompare} />
     </div>
   );
 }
@@ -350,6 +368,23 @@ export function BoundaryOrbit() {
     setSelRaw(s);
     if (!window.matchMedia('(min-width: 1024px)').matches) setSheet(true);
   };
+  // Phones and tablets: the first tap shows the name (the diagram only has initials), the second opens the card.
+  const [peek, setPeek] = useState<string | null>(null);
+  const tap = (s: Sel) => {
+    if (window.matchMedia('(min-width: 1024px)').matches) return setSelRaw(s);
+    const k = keyOf(s);
+    setSelRaw(s);
+    if (peek === k) setSheet(true);
+    else setPeek(k);
+  };
+  const compare = (id: string) => {
+    setSheet(false);
+    window.dispatchEvent(new CustomEvent(COMPARE_EVENT, { detail: id }));
+    window.setTimeout(() => jumpTo('compare-churches', { smooth: true }), 60);
+  };
+  // SVG units per screen pixel, so the name label is a readable size at any width.
+  const svgRef = useRef<SVGSVGElement>(null);
+  const [unit, setUnit] = useState(1);
   const [lens, setLens] = useState<CreedId | null>(null);
   const [hover, setHover] = useState<string | null>(null);
   const small = useSmall();
@@ -359,6 +394,13 @@ export function BoundaryOrbit() {
   const DOT = small ? 21 : 15;
   const NODE_R = DOT;
   const selKey = keyOf(sel);
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => el.clientWidth && setUnit(S / el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [S]);
 
   const famOf = (id: string) => churchFamilies.find((f) => f.id === id)!;
   const selFamily = sel.kind === 'group' ? null : famOf(sel.kind === 'family' ? sel.id : sel.family);
@@ -400,9 +442,9 @@ export function BoundaryOrbit() {
   };
 
   const detail = selGroup ? (
-    <GroupDetail g={selGroup} />
+    <GroupDetail g={selGroup} onCompare={compare} />
   ) : selMember ? (
-    <MemberDetail f={selFamily!} m={selMember} onPick={setSel} />
+    <MemberDetail f={selFamily!} m={selMember} onPick={setSel} onCompare={compare} />
   ) : (
     <FamilyDetail f={selFamily!} onPick={setSel} />
   );
@@ -443,7 +485,7 @@ export function BoundaryOrbit() {
             </div>
           )}
 
-          <svg viewBox={`0 0 ${S} ${S}`} className="mx-auto block w-full max-w-[720px]" role="group" aria-label="Diagram: the families of churches around the faith of the creeds, and other movements beyond it">
+          <svg ref={svgRef} viewBox={`0 0 ${S} ${S}`} className="mx-auto block w-full max-w-[720px]" role="group" aria-label="Diagram: the families of churches around the faith of the creeds, and other movements beyond it">
             <defs>
               <radialGradient id="core-glow">
                 <stop offset="0%" stopColor={cssColor('--role-king', 0.55)} />
@@ -480,7 +522,7 @@ export function BoundaryOrbit() {
               const within = sel.kind === 'member' && sel.family === f.id; // one of its churches is
               const fillA = lens ? 0.05 : whole ? 0.34 : within ? 0.18 : sel.kind === 'family' ? 0.06 : 0.1;
               return (
-                <g key={f.id} className="cursor-pointer" onClick={() => setSel({ kind: 'family', id: f.id })}>
+                <g key={f.id} className="cursor-pointer" onClick={() => tap({ kind: 'family', id: f.id })}>
                   <title>{f.name}</title>
                   <path d={wedgePath(a0, a1)} fill={lens ? cssColor('--ink', fillA) : cssColor(f.css, fillA)} stroke={cssColor('--paper')} strokeWidth={3} style={{ transition: 'fill 250ms' }} />
                   <text className={`pointer-events-none font-sans ${whole ? 'font-bold' : 'font-semibold'}`} style={{ letterSpacing: small ? '0.08em' : '0.1em', fontSize: small ? 17 : 12, opacity: sel.kind === 'family' && !whole && !lens ? 0.55 : 1 }} fill={cssColor(f.css)}>
@@ -538,7 +580,7 @@ export function BoundaryOrbit() {
                     className="cursor-pointer outline-none"
                     onClick={(e) => {
                       e.stopPropagation();
-                      setSel({ kind: 'member', family: f.id, id: m.id });
+                      tap({ kind: 'member', family: f.id, id: m.id });
                     }}
                     onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setSel({ kind: 'member', family: f.id, id: m.id }))}
                     style={{ ...lensStyle(st), transition: 'opacity 300ms' }}
@@ -582,7 +624,7 @@ export function BoundaryOrbit() {
                   tabIndex={0}
                   aria-label={`${g.name}: ${g.category ?? RING_LABEL[g.ring]}`}
                   className="cursor-pointer outline-none"
-                  onClick={() => setSel({ kind: 'group', id: g.id })}
+                  onClick={() => tap({ kind: 'group', id: g.id })}
                   onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), setSel({ kind: 'group', id: g.id }))}
                   onMouseEnter={() => setHover(g.id)}
                   onMouseLeave={() => setHover(null)}
@@ -625,6 +667,29 @@ export function BoundaryOrbit() {
                 </g>
               );
             })}
+            {/* Phones and tablets: the full name of what was tapped */}
+            {!wide && peek === selKey && (() => {
+              const fs1 = 14 * unit;
+              const fs2 = 12 * unit;
+              const name = selFamily && sel.kind === 'family' ? `${selFamily.name} family` : selName;
+              const w = Math.max(name.length * fs1 * 0.58, 'Tap again for details'.length * fs2 * 0.55) + 20 * unit;
+              const h = fs1 + fs2 + 18 * unit;
+              const gap = (small ? 30 : 22) + 6 * unit;
+              const above = target.y - gap - h > 4;
+              const x = Math.min(Math.max(target.x - w / 2, 4), S - w - 4);
+              const y = above ? target.y - gap - h : target.y + gap;
+              return (
+                <g className="pointer-events-none" aria-hidden>
+                  <rect x={x} y={y} width={w} height={h} rx={8 * unit} fill={cssColor('--ink')} opacity={0.92} />
+                  <text x={x + w / 2} y={y + 7 * unit + fs1 * 0.85} textAnchor="middle" className="font-sans font-semibold" style={{ fontSize: fs1 }} fill={cssColor('--paper')}>
+                    {name}
+                  </text>
+                  <text x={x + w / 2} y={y + 9 * unit + fs1 + fs2 * 0.85} textAnchor="middle" className="font-sans" style={{ fontSize: fs2 }} fill={cssColor('--paper', 0.8)}>
+                    Tap again for details
+                  </text>
+                </g>
+              );
+            })()}
           </svg>
 
           {lens && (
@@ -672,7 +737,10 @@ export function BoundaryOrbit() {
           <DetailSheet
             label={selName}
             backLabel="Back to the diagram"
-            onClose={() => setSheet(false)}
+            onClose={() => {
+              setSheet(false);
+              setPeek(selKey);
+            }}
             title={selName}
             position={`${oi + 1} of ${order.length}`}
             onPrev={prevSel}
@@ -683,7 +751,21 @@ export function BoundaryOrbit() {
         )}
 
         <div className="lg:col-start-1 lg:row-start-2">
-          <p className="mb-2 text-center font-sans text-[13px] text-ink-soft lg:hidden">Tap a family, church or movement to see its details.</p>
+          <div className="mb-2 flex min-h-9 flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center font-sans text-[13px] text-ink-soft lg:hidden" aria-live="polite">
+            {peek === selKey ? (
+              <>
+                <span>
+                  <b className="text-ink">{sel.kind === 'family' ? `${selName} family` : selName}</b>
+                  {selFamily && sel.kind === 'member' ? ` · ${selFamily.name}` : ''}
+                </span>
+                <button onClick={() => setSheet(true)} className="focus-ring inline-flex min-h-9 items-center rounded-full bg-ink px-3.5 font-medium text-paper">
+                  See details
+                </button>
+              </>
+            ) : (
+              <span>Tap a church once to see its name, and again for its details.</span>
+            )}
+          </div>
           <p className="text-center font-sans text-[13px]">
             <b>At the core:</b> the Trinity · Jesus is God · the cross · Scripture · grace
           </p>

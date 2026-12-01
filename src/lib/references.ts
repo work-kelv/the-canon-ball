@@ -1,4 +1,8 @@
 // Per-page references. Primary texts, datasets and gazetteers — not Wikipedia.
+import { CHURCHES } from '../data/churchCompare';
+
+/** Every church's own statement of belief used by Compare any two churches, once each. */
+const churchSources = [...new Map(Object.values(CHURCHES).flatMap((c) => c.sources).map((x) => [x.url, x])).values()];
 export interface Reference {
   title: string;
   detail: string;
@@ -249,6 +253,12 @@ export const REFERENCES: Record<'home' | 'languages' | 'characters' | 'map' | 'h
     },
   ],
   history: [
+    {
+      title: 'Each church’s own statement of belief',
+      detail: 'Catechisms, confessions and the churches’ official websites',
+      links: churchSources,
+      use: 'Compare any two churches (Differences): each church’s answers, summarised from its own teaching.',
+    },
     {
       title: 'Ecclesiastical History',
       detail: 'Eusebius of Caesarea (Nicene and Post-Nicene Fathers, series 2, vol. 1, New Advent)',
