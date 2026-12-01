@@ -672,20 +672,27 @@ export function BoundaryOrbit() {
               const fs1 = 14 * unit;
               const fs2 = 12 * unit;
               const name = selFamily && sel.kind === 'family' ? `${selFamily.name} family` : selName;
-              const w = Math.max(name.length * fs1 * 0.58, 'Tap again for details'.length * fs2 * 0.55) + 20 * unit;
+              const w = Math.max(name.length * fs1 * 0.58, 'Tap for details'.length * fs2 * 0.55) + 20 * unit;
               const h = fs1 + fs2 + 18 * unit;
               const gap = (small ? 30 : 22) + 6 * unit;
               const above = target.y - gap - h > 4;
               const x = Math.min(Math.max(target.x - w / 2, 4), S - w - 4);
               const y = above ? target.y - gap - h : target.y + gap;
               return (
-                <g className="pointer-events-none" aria-hidden>
+                <g
+                  className="cursor-pointer"
+                  aria-hidden
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setSheet(true);
+                  }}
+                >
                   <rect x={x} y={y} width={w} height={h} rx={8 * unit} fill={cssColor('--ink')} opacity={0.92} />
                   <text x={x + w / 2} y={y + 7 * unit + fs1 * 0.85} textAnchor="middle" className="font-sans font-semibold" style={{ fontSize: fs1 }} fill={cssColor('--paper')}>
                     {name}
                   </text>
                   <text x={x + w / 2} y={y + 9 * unit + fs1 + fs2 * 0.85} textAnchor="middle" className="font-sans" style={{ fontSize: fs2 }} fill={cssColor('--paper', 0.8)}>
-                    Tap again for details
+                    Tap for details
                   </text>
                 </g>
               );
